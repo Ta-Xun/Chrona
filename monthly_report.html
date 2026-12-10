@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{ .Month }}用量报告</title>
+  <style>
+    :root { color-scheme: light; --paper:#f5f4ed; --panel:#fffefa; --ink:#182c2b; --muted:#4d6965;
+      --accent:#186d64; --accent-light:#e7f2ee; --line:#d8e1d8; --gap:#e7e9e2; }
+    * { box-sizing:border-box; }
+    body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.55 "Microsoft YaHei UI","Segoe UI",sans-serif; }
+    main { max-width:1060px; margin:auto; padding:46px 28px 52px; }
+    header { padding-bottom:22px; }
+    h1,h2,p { margin:0; }
+    h1 { font-size:clamp(28px,4vw,44px); line-height:1.2; letter-spacing:-.04em; margin:4px 0 10px; }
+    h2 { font-size:20px; margin-bottom:12px; }
+    .sub { color:var(--muted); font-size:14px; }
+    .metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+    .tile,section,details { background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+    .tile { padding:17px 19px; }
+    .tile strong { display:block; font-size:clamp(21px,3vw,30px); line-height:1.25; margin-top:6px; font-variant-numeric:tabular-nums; }
+    .tile:first-child { background:var(--accent-light); }
+    .notes { padding:11px 1px; margin:2px 0 13px; color:var(--muted); font-size:14px; }
+    .charts { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    section,details { padding:18px 20px; margin-bottom:14px; }
+    .plot { display:flex; height:124px; gap:4px; align-items:stretch; }
+    .column { display:flex; flex-direction:column; flex:1; min-width:0; justify-content:flex-end; text-align:center; }
+    .track { display:flex; flex:1; align-items:flex-end; justify-content:center; background:#f1f6f3; border-radius:3px 3px 0 0; }
+    .unobserved .track { background:var(--gap); }
+    .unobserved .track i { visibility:hidden; }
+    .track i { width:100%; display:block; border-radius:3px 3px 0 0; background:var(--accent); min-height:2px; }
+    .tick { display:flex; align-items:center; justify-content:center; flex:0 0 22px; white-space:nowrap;
+      font-size:11px; color:var(--muted); }
+    .legend { color:var(--muted); font-size:13px; margin-top:8px; }
+    .ranking { display:grid; gap:11px; }
+    .rank-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; overflow-wrap:anywhere; }
+    .rank-head strong { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:14px; }
+    .rank-track { height:6px; border-radius:4px; background:#e9efeb; margin-top:4px; }
+    .rank-track i { display:block; height:100%; border-radius:4px; background:var(--accent); }
+    .table-wrap { overflow:auto; }
+    table { border-collapse:collapse; min-width:560px; width:100%; text-align:left; line-height:1.4; font-size:14px; }
+    th,td { padding:8px 10px; border-bottom:1px solid var(--line); }
+    th { color:var(--muted); font-weight:500; }
+    td:nth-child(1),td:nth-child(2),td:nth-child(3) { white-space:nowrap; }
+    summary { cursor:pointer; font-weight:600; }
+    details .ranking { margin-top:12px; }
+    @media (max-width:690px) { main { padding:25px 15px; } .metrics,.charts { grid-template-columns:1fr; } }
+    @media print { body { background:white; } main { max-width:none; padding:0; } section,.tile { break-inside:avoid; }
+      body { print-color-adjust:exact; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="sub">Chrona</p>
+    <h1>{{ .Month }}用量报告</h1>
+    <p class="sub">截至 {{ .AsOf }}（本机时间）</p>
+  </header>
+  <div class="metrics">
+    <div class="tile"><span>前台使用</span><strong>{{ .Foreground }}</strong></div>
+    <div class="tile"><span>有记录的天数</span><strong>{{ .Coverage }}</strong></div>
+    <div class="tile"><span>采集日均前台用量</span><strong>{{ .Average }}</strong></div>
+  </div>
+  <p class="notes">已采集 {{ .Recorded }} · 未采集 {{ .Missing }} · 待确认 {{ .PendingIdle }}（已计入前台） · 已扣除 {{ .ExcludedIdle }}</p>
+  <div class="charts">
+    <section>
+      <h2>每天的前台使用</h2>
+      {{ if .DailyBars }}
+      <div class="plot" role="img" aria-label="每天的前台使用柱状图">
+        {{ range $i,$bar := .DailyBars }}<div class="column {{ .State }}" title="{{ .Detail }}">
+          <span class="track"><i style="height:{{ .Height }}%"></i></span>
+          <span class="tick">{{ if or (lt (len $.DailyBars) 13) (eq (mod $i 5) 0) }}{{ .Label }}{{ end }}</span>
+        </div>{{ end }}
+      </div>
+      {{ else }}<p class="sub">本月还没有经过的日期。</p>{{ end }}
+      <p class="legend">深绿色为前台用量，灰色为未采集。</p>
+    </section>
+    <section>
+      <h2>一天中常用的时段</h2>
+      <div class="plot" role="img" aria-label="按当地钟点汇总的前台使用柱状图">
+        {{ range $i,$bar := .HourBars }}<div class="column {{ .State }}" title="{{ .Detail }}">
+          <span class="track"><i style="height:{{ .Height }}%"></i></span>
+          <span class="tick">{{ if eq (mod $i 4) 0 }}{{ .Label }} 时{{ end }}</span>
+        </div>{{ end }}
+      </div>
+      <p class="legend">按本月已采到的记录，合并同一钟点。</p>
+    </section>
+  </div>
+  <section>
+    <h2>前台使用最多的应用</h2>
+    <div class="ranking">
+      {{ range .Apps }}<div><div class="rank-head"><span>{{ .Name }}</span><strong>{{ .Duration }}</strong></div>
+        <div class="rank-track"><i style="width:{{ .Length }}%"></i></div></div>
+      {{ else }}<p class="sub">这段时间没有可汇总的前台用量。</p>{{ end }}
+    </div>
+  </section>
+  <section>
+    <h2>按天查阅</h2>
+    {{ if .Days }}<div class="table-wrap"><table>
+      <thead><tr><th>日期</th><th>前台用量</th><th>采集时长</th><th>主要应用</th></tr></thead>
+      <tbody>{{ range .Days }}<tr><td>{{ .Date }}</td><td>{{ .Duration }}</td><td>{{ .Coverage }}</td><td>{{ if .Apps }}{{ .Apps }}{{ else }}—{{ end }}</td></tr>{{ end }}</tbody>
+    </table></div>{{ else }}<p class="sub">暂无日期可查阅。</p>{{ end }}
+  </section>
+  {{ if .Background }}<details>
+    <summary>后台驻留最多的应用</summary>
+    <p class="sub">多个应用可以同时在后台驻留。</p>
+    <div class="ranking">{{ range .Background }}<div class="rank-head"><span>{{ .Name }}</span><strong>{{ .Duration }}</strong></div>{{ end }}</div>
+  </details>{{ end }}
+</main>
+</body>
+</html>
