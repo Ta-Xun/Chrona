@@ -1,5 +1,11 @@
 # Chrona
 
+**[⬇ 下载 Chrona 1.0.0 正式版（Windows）](https://github.com/Ta-Xun/Chrona/releases/download/v1.0.0/Chrona-1.0.0-windows-amd64.zip)**
+
+Windows 10 / 11 x64 · 免安装 · [版本说明与其他文件](https://github.com/Ta-Xun/Chrona/releases/latest)
+
+完整解压后，双击 `bin/Chrona.exe` 即可开始记录。
+
 **给电脑里的时间，记一本手账。**
 
 今天的时间花在哪些软件上了？这个星期忙了些什么？哪些应用一直在后台运行？Chrona 会在本机记录软件的使用情况，把这些零散的时间整理成清楚的排行、图表和日周月报告。
@@ -23,8 +29,6 @@
 | 想让 AI 帮忙梳理习惯？ | 在软件内选择统计范围，直接发送问题、继续追问。 |
 
 ## 三步开始记录
-
-从 [GitHub Releases 下载 Windows 便携版](https://github.com/Ta-Xun/Chrona/releases/tag/v1.0.0)，选择 `Chrona-1.0.0-windows-amd64.zip` 并完整解压。
 
 1. **打开软件。** 完整解压便携包，双击 `bin/Chrona.exe`，打开后便会开始记录。
 2. **照常使用电脑。** 关闭主窗口后，Chrona 会留在右下角托盘继续记录。需要完全退出时，在托盘右键菜单选择「退出 Chrona」。
