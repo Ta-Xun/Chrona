@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$')]
-    [string]$Version = '0.1.0-preview',
+    [string]$Version = '1.0.0',
     [string]$OutputDirectory = ''
 )
 

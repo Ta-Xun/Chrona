@@ -1,6 +1,6 @@
 # GitHub 发布准备
 
-首个预览版采用 `0.1.0-preview` 标记。仓库名称为 `Chrona`，公开地址为 https://github.com/Ta-Xun/Chrona 。项目所有者尚未指定代码授权方案，当前未添加项目 `LICENSE`，第三方字体的授权文本已完整附带。
+首个正式版采用 `1.0.0` 标记。仓库名称为 `Chrona`，公开地址为 https://github.com/Ta-Xun/Chrona 。项目所有者尚未指定代码授权方案，当前未添加项目 `LICENSE`，第三方字体的授权文本已完整附带。
 
 ## 已包含的准备
 
@@ -16,7 +16,7 @@
 在 Windows x64、Go 1.24 或更新版本的环境中运行：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-release.ps1 -Version 0.1.0-preview
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-release.ps1 -Version 1.0.0
 ```
 
 输出到 `dist/`，可用 `-OutputDirectory` 更改位置。脚本只更新同名压缩包与校验文件，不打包已有 `bin/`，也不读取 `%LOCALAPPDATA%` 中的应用数据。
@@ -33,7 +33,7 @@ Remove-Item Env:APPCLOCK_GUI_TEST
 
 ## 待发布说明草案
 
-Chrona首个预览版，适用于 Windows 10 / 11 x64。
+Chrona 首个正式版，适用于 Windows 10 / 11 x64。
 
 - 本地采集应用启动、前台使用与后台驻留时间，按本地自然日统计。
 - 总览、日周月报告、应用详情和手绘手账界面。

@@ -24,7 +24,7 @@
 
 ## 三步开始记录
 
-从 [GitHub Releases 下载 Windows 便携版](https://github.com/Ta-Xun/Chrona/releases/tag/v0.1.0-preview)，选择 `Chrona-0.1.0-preview-windows-amd64.zip` 并完整解压。
+从 [GitHub Releases 下载 Windows 便携版](https://github.com/Ta-Xun/Chrona/releases/tag/v1.0.0)，选择 `Chrona-1.0.0-windows-amd64.zip` 并完整解压。
 
 1. **打开软件。** 完整解压便携包，双击 `bin/Chrona.exe`，打开后便会开始记录。
 2. **照常使用电脑。** 关闭主窗口后，Chrona 会留在右下角托盘继续记录。需要完全退出时，在托盘右键菜单选择「退出 Chrona」。
