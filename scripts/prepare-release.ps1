@@ -14,7 +14,9 @@ $outputRoot = [IO.Path]::GetFullPath($OutputDirectory)
 
 # Only these sources can enter a release. Local folders are never copied recursively.
 $sources = @('go.mod', '.gitignore', 'README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md',
-    'docs/PUBLISHING.md', 'scripts/prepare-release.ps1', 'assets/fonts/README.md',
+    'docs/PUBLISHING.md', 'docs/ADVANCED.md', 'docs/screenshots/README.md',
+    'docs/screenshots/overview.jpg', 'docs/screenshots/reports.jpg', 'docs/screenshots/ai-chat.jpg', 'docs/screenshots/settings.jpg',
+    'scripts/prepare-release.ps1', 'assets/fonts/README.md',
     'assets/fonts/ZCOOL-OFL.txt', 'assets/fonts/MarkerGothic-OFL.txt', 'assets/fonts/Shantell-OFL.txt',
     'assets/fonts/ZCOOLKuaiLe-Regular.ttf.gz', 'assets/fonts/LXGWMarkerGothic-Regular.ttf.gz',
     'assets/fonts/ShantellSans-Bold.ttf.gz', 'assets/fonts/ShantellSans-SemiBold.ttf.gz', 'monthly_report.html')
@@ -29,7 +31,7 @@ $checks = @{
 foreach ($relative in $sources) {
     $file = Join-Path $projectRoot $relative
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing release source: $relative" }
-    if ($relative.EndsWith('.gz')) { continue }
+    if ($relative.EndsWith('.gz') -or $relative.EndsWith('.jpg')) { continue }
     $content = [IO.File]::ReadAllText($file)
     foreach ($category in $checks.Keys) {
         if ($content -match $checks[$category]) { throw "Review $category in $relative (value withheld)." }
@@ -73,7 +75,9 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'CLI build failed.' }
     Pop-Location
     $entered = $false
-    foreach ($relative in @('README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md', 'assets/fonts/README.md',
+    foreach ($relative in @('README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md', 'docs/ADVANCED.md', 'docs/PUBLISHING.md',
+        'docs/screenshots/README.md', 'docs/screenshots/overview.jpg', 'docs/screenshots/reports.jpg',
+        'docs/screenshots/ai-chat.jpg', 'docs/screenshots/settings.jpg', 'assets/fonts/README.md',
         'assets/fonts/ZCOOL-OFL.txt', 'assets/fonts/MarkerGothic-OFL.txt', 'assets/fonts/Shantell-OFL.txt', 'LICENSE')) {
         if (-not (Test-Path -LiteralPath (Join-Path $sourceStage $relative))) { continue }
         $destination = Join-Path $portableStage $relative

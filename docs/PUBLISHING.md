@@ -1,6 +1,6 @@
 # GitHub 发布准备
 
-首个待发布包暂用 `0.1.0-preview` 标记。仓库名称为 `Chrona`，公开地址为 https://github.com/Ta-Xun/Chrona 。项目所有者尚未指定代码授权方案，当前未添加项目 `LICENSE`，第三方字体的授权文本已完整附带。
+首个预览版采用 `0.1.0-preview` 标记。仓库名称为 `Chrona`，公开地址为 https://github.com/Ta-Xun/Chrona 。项目所有者尚未指定代码授权方案，当前未添加项目 `LICENSE`，第三方字体的授权文本已完整附带。
 
 ## 已包含的准备
 
