@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$')]
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.0.1',
     [string]$OutputDirectory = ''
 )
 
@@ -13,7 +13,8 @@ if (-not $OutputDirectory) { $OutputDirectory = Join-Path $projectRoot 'dist' }
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory)
 
 # Only these sources can enter a release. Local folders are never copied recursively.
-$sources = @('go.mod', '.gitignore', 'README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md',
+$sources = @('go.mod', '.gitignore', 'README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md', 'SECURITY.md', 'assets/licenses/Go-LICENSE.txt',
+    '.github/ISSUE_TEMPLATE/bug_report.md', '.github/ISSUE_TEMPLATE/config.yml',
     'docs/PUBLISHING.md', 'docs/ADVANCED.md', 'docs/screenshots/README.md',
     'docs/screenshots/overview.jpg', 'docs/screenshots/reports.jpg', 'docs/screenshots/ai-chat.jpg', 'docs/screenshots/settings.jpg',
     'scripts/prepare-release.ps1', 'assets/fonts/README.md',
@@ -75,7 +76,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'CLI build failed.' }
     Pop-Location
     $entered = $false
-    foreach ($relative in @('README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md', 'docs/ADVANCED.md', 'docs/PUBLISHING.md',
+    foreach ($relative in @('README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md', 'SECURITY.md', 'assets/licenses/Go-LICENSE.txt', 'docs/ADVANCED.md', 'docs/PUBLISHING.md',
         'docs/screenshots/README.md', 'docs/screenshots/overview.jpg', 'docs/screenshots/reports.jpg',
         'docs/screenshots/ai-chat.jpg', 'docs/screenshots/settings.jpg', 'assets/fonts/README.md',
         'assets/fonts/ZCOOL-OFL.txt', 'assets/fonts/MarkerGothic-OFL.txt', 'assets/fonts/Shantell-OFL.txt', 'LICENSE')) {

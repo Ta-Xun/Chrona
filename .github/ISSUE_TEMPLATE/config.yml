@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 私密报告隐私或安全问题
+    url: https://github.com/Ta-Xun/Chrona/security/advisories/new
+    about: 隐私泄露与安全漏洞请通过此入口报告，避免公开个人数据和敏感细节。

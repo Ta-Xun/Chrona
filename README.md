@@ -1,8 +1,8 @@
 # Chrona
 
-**[⬇ 下载 Chrona 1.0.0 正式版（Windows）](https://github.com/Ta-Xun/Chrona/releases/download/v1.0.0/Chrona-1.0.0-windows-amd64.zip)**
+**[⬇ 下载 Chrona 1.0.1 正式版（Windows）](https://github.com/Ta-Xun/Chrona/releases/download/v1.0.1/Chrona-1.0.1-windows-amd64.zip)**
 
-Windows 10 / 11 x64 · 免安装 · [版本说明与其他文件](https://github.com/Ta-Xun/Chrona/releases/latest)
+Windows 10 / 11 x64 · 免安装 · [版本说明与其他文件](https://github.com/Ta-Xun/Chrona/releases/latest) · [反馈问题](https://github.com/Ta-Xun/Chrona/issues)
 
 完整解压后，双击 `bin/Chrona.exe` 即可开始记录。
 
@@ -91,10 +91,18 @@ AI 是可选功能，日常记录和报告可以独立使用。接入时需要�
 
 数据与程序分开保存，默认位于 `%LOCALAPPDATA%/AppClock/`。为兼容早期版本，目录名称继续沿用 `AppClock`。更换程序文件会继续使用已有记录和配置。
 
+## 反馈与建议
+
+遇到显示、统计或卡顿问题，或者想提建议，可以到 [Issues 反馈](https://github.com/Ta-Xun/Chrona/issues)。报告问题时请填写 Chrona 版本、Windows 版本和复现步骤。
+
+**请勿上传真实用量数据库、聊天记录、API 密钥或令牌；截图和日志请先去除个人信息。** 隐私泄露或安全漏洞请使用 [私密漏洞报告](https://github.com/Ta-Xun/Chrona/security/advisories/new)，具体方式见 [安全报告说明](SECURITY.md)。
+
 ## 进阶使用
 
 需要导出 JSON / HTML、使用命令行、把记录接入其他 AI 工具，或从源码构建，可以查看 [进阶用法与技术说明](docs/ADVANCED.md)。日常记录直接使用软件内的四个页面即可。
 
 ## 字体与授权
 
-手账界面内嵌站酷快乐体、霞鹜漫黑和 Shantell Sans，离线也能显示。[字体来源](assets/fonts/README.md) · [第三方资源与授权](THIRD_PARTY_NOTICES.md)。项目代码的授权方案尚待确定。
+Chrona 项目代码采用 [MIT 许可证](LICENSE)，允许商用、修改和再发行，使用时须保留版权及许可声明。内嵌字体与 Go 组件继续遵循各自的许可，详见 [第三方资源与授权](THIRD_PARTY_NOTICES.md)。
+
+手账界面内嵌站酷快乐体、霞鹜漫黑和 Shantell Sans，离线也能显示。[字体来源](assets/fonts/README.md)。
