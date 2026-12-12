@@ -1,6 +1,6 @@
 # GitHub 发布准备
 
-当前发布版本为 `1.0.1`，仓库为 [Ta-Xun/Chrona](https://github.com/Ta-Xun/Chrona)。项目代码采用根目录 [MIT 许可证](../LICENSE)。第三方字体与 Go 组件保留各自授权，相关许可文本随两个 ZIP 一并分发。
+当前发布版本为 `1.0.2`，仓库为 [Ta-Xun/Chrona](https://github.com/Ta-Xun/Chrona)。项目代码采用根目录 [MIT 许可证](../LICENSE)。第三方字体与 Go 组件保留各自授权，相关许可文本随两个 ZIP 一并分发。
 
 ## 已包含的准备
 
@@ -10,13 +10,16 @@
 - 使用 `-trimpath` 和 `-buildvcs=false` 避免把本机构建路径及工作区版本元数据带入产物。
 - 便携包包含两份程序、使用说明、隐私说明和第三方字体授权，不包含运行产生的数据。
 - 同步生成可独立构建的源码包与 SHA-256 校验文件。
+- 构建后的实际 GUI 程序会在空数据目录中以托盘模式启动，验证采集就绪、数据库心跳持续更新和重复启动；最终 ZIP 解压到带中文和空格的目录后再次执行同一验证。
+- Windows CI 对提交与 PR 运行相同的测试、构建、打包与解压验证流程。
+- `main` 推送后的发布任务只在 `v1.0.2` 尚不存在时上传验证过的包与校验文件；已有版本及其附件不覆盖。发布权限仅授予通过构建后的独立任务，PR 构建保持只读。
 
 ## 生成发布文件
 
 在 Windows x64、Go 1.24 或更新版本的环境中运行：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-release.ps1 -Version 1.0.1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-release.ps1 -Version 1.0.2
 ```
 
 输出到 `dist/`，可用 `-OutputDirectory` 更改位置。脚本只更新同名压缩包与校验文件，不打包已有 `bin/`，也不读取 `%LOCALAPPDATA%` 中的应用数据。
@@ -30,6 +33,17 @@ Remove-Item Env:APPCLOCK_GUI_TEST
 ```
 
 公开源码应提交源码、字体压缩资源、字体授权和文档。运行程序应上传至 GitHub Releases，附带 `SHA256SUMS.txt`。不要把 `bin/`、`dist/` 或本机数据目录上传到源码仓库。
+
+## v1.0.2 发布说明
+
+- Windows 启动项名称统一为 `Chrona`，迁移旧的 `AppClockTimer` 并刷新移动后的程序路径。
+- 自启动开关检查实际命令和 Windows 允许状态；主动开启时修复并读回验证，保存失败恢复之前的配置。
+- 普通升级迁移保留用户在 Windows 中的禁用选择，不会静默重新开启自启动。
+- 采集器遇到临时启动或写入错误后继续重试；增加有大小限制的本机启动诊断日志。
+- 新增 `startup` 命令用于查看、修复或关闭登录启动。
+- 发布前验证全新用户目录和解压后的实际便携程序能在后台持续记录。
+
+新版本使用独立标签 `v1.0.2` 与新附件，不覆盖旧版本。首次使用仍需完整解压并打开 GUI；自启动默认关闭，开启后登录时在托盘记录。未签名 EXE、用户禁用启动项或移动/删除程序等系统和操作因素不能由程序强制绕过。
 
 ## v1.0.1 发布说明
 

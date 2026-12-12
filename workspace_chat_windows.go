@@ -288,16 +288,21 @@ func (ui *workspaceUI) refreshStartup() {
 	if ui.settings.startup == 0 {
 		return
 	}
-	enabled, err := startupEnabled()
+	manager, err := currentStartupManager()
+	var state startupState
+	if err == nil {
+		state, err = manager.state()
+	}
 	if err != nil {
 		setControlText(ui.settings.startupNote, "无法读取 Windows 的登录启动设置。")
 		return
 	}
 	var mark uintptr
-	if enabled {
+	if state.enabled {
 		mark = 1
 	}
 	sendMessage.Call(ui.settings.startup, 0x00F1, mark, 0) // BM_SETCHECK
+	setControlText(ui.settings.startupNote, state.note)
 }
 
 func (ui *workspaceUI) changeStartup() {
@@ -311,7 +316,6 @@ func (ui *workspaceUI) changeStartup() {
 		return
 	}
 	ui.refreshStartup()
-	setControlText(ui.settings.startupNote, "登录后静默记录，主窗口从托盘打开。")
 }
 
 func (ui *workspaceUI) layoutSettings(width int) {

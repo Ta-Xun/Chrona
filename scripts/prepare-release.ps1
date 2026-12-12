@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [ValidatePattern('^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$')]
-    [string]$Version = '1.0.1',
+    [string]$Version = '1.0.2',
     [string]$OutputDirectory = ''
 )
 
@@ -14,8 +14,8 @@ $outputRoot = [IO.Path]::GetFullPath($OutputDirectory)
 
 # Only these sources can enter a release. Local folders are never copied recursively.
 $sources = @('go.mod', '.gitignore', 'README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md', 'SECURITY.md', 'assets/licenses/Go-LICENSE.txt',
-    '.github/ISSUE_TEMPLATE/bug_report.md', '.github/ISSUE_TEMPLATE/config.yml',
-    'docs/PUBLISHING.md', 'docs/ADVANCED.md', 'docs/screenshots/README.md',
+    '.github/ISSUE_TEMPLATE/bug_report.md', '.github/ISSUE_TEMPLATE/config.yml', '.github/workflows/windows.yml',
+    'docs/PUBLISHING.md', 'docs/ADVANCED.md', 'docs/RELEASE_NOTES.md', 'docs/screenshots/README.md',
     'docs/screenshots/overview.jpg', 'docs/screenshots/reports.jpg', 'docs/screenshots/ai-chat.jpg', 'docs/screenshots/settings.jpg',
     'scripts/prepare-release.ps1', 'assets/fonts/README.md',
     'assets/fonts/ZCOOL-OFL.txt', 'assets/fonts/MarkerGothic-OFL.txt', 'assets/fonts/Shantell-OFL.txt',
@@ -43,7 +43,7 @@ Write-Output "Privacy checks passed for $($sources.Count) source files."
 $temporaryRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $stage = Join-Path $temporaryRoot ('Chrona-release-build-' + [guid]::NewGuid().ToString('N'))
 $savedEnvironment = @{}
-foreach ($name in @('CGO_ENABLED', 'GOOS', 'GOARCH', 'APPCLOCK_GUI_TEST', 'GOWORK')) {
+foreach ($name in @('CGO_ENABLED', 'GOOS', 'GOARCH', 'APPCLOCK_GUI_TEST', 'CHRONA_SMOKE_EXE', 'GOWORK')) {
     $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
 }
 $entered = $false
@@ -62,6 +62,7 @@ try {
     $env:GOWORK = 'off'
     # Interactive tests have a separate opt-in command; packaging uses headless checks.
     Remove-Item Env:APPCLOCK_GUI_TEST -ErrorAction SilentlyContinue
+    Remove-Item Env:CHRONA_SMOKE_EXE -ErrorAction SilentlyContinue
     Push-Location -LiteralPath $sourceStage
     $entered = $true
     & go test -count=1 ./...
@@ -74,9 +75,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'GUI build failed.' }
     & go build -trimpath -buildvcs=false -ldflags '-s -w' -o (Join-Path $binaryDirectory 'ChronaCLI.exe') .
     if ($LASTEXITCODE -ne 0) { throw 'CLI build failed.' }
+    # Test the exact portable executable with a fresh profile, not a test stub.
+    $env:CHRONA_SMOKE_EXE = Join-Path $binaryDirectory 'Chrona.exe'
+    & go test -run '^TestPortableTrayStartup$' -count=1 -v .
+    if ($LASTEXITCODE -ne 0) { throw 'Portable background recording smoke test failed.' }
+    Remove-Item Env:CHRONA_SMOKE_EXE
     Pop-Location
     $entered = $false
-    foreach ($relative in @('README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md', 'SECURITY.md', 'assets/licenses/Go-LICENSE.txt', 'docs/ADVANCED.md', 'docs/PUBLISHING.md',
+    foreach ($relative in @('README.md', 'PRIVACY.md', 'THIRD_PARTY_NOTICES.md', 'SECURITY.md', 'assets/licenses/Go-LICENSE.txt', 'docs/ADVANCED.md', 'docs/PUBLISHING.md', 'docs/RELEASE_NOTES.md',
         'docs/screenshots/README.md', 'docs/screenshots/overview.jpg', 'docs/screenshots/reports.jpg',
         'docs/screenshots/ai-chat.jpg', 'docs/screenshots/settings.jpg', 'assets/fonts/README.md',
         'assets/fonts/ZCOOL-OFL.txt', 'assets/fonts/MarkerGothic-OFL.txt', 'assets/fonts/Shantell-OFL.txt', 'LICENSE')) {
@@ -95,6 +101,17 @@ try {
         Copy-Item -LiteralPath $stagedZip -Destination $zip -Force
         $archives += Get-Item -LiteralPath $zip
     }
+    # Exercise extraction too: Unicode and spaces catch fragile portable paths.
+    $extractStage = Join-Path $stage '解压验证 Portable'
+    [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $outputRoot "Chrona-$Version-windows-amd64.zip"), $extractStage)
+    $env:CHRONA_SMOKE_EXE = Join-Path $extractStage 'bin/Chrona.exe'
+    Push-Location -LiteralPath $sourceStage
+    $entered = $true
+    & go test -run '^TestPortableTrayStartup$' -count=1 -v .
+    if ($LASTEXITCODE -ne 0) { throw 'Extracted ZIP background recording smoke test failed.' }
+    Pop-Location
+    $entered = $false
+    Remove-Item Env:CHRONA_SMOKE_EXE
     $sums = $archives | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $_.Name }
     [IO.File]::WriteAllLines((Join-Path $outputRoot 'SHA256SUMS.txt'), [string[]]$sums, [Text.Encoding]::ASCII)
     $archives | Select-Object Name, Length

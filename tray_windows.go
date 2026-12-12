@@ -3,7 +3,6 @@ package main
 import (
 	"crypto/sha256"
 	"fmt"
-	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -34,31 +33,66 @@ var (
 )
 
 const (
-	wmTrayAction     = 0x8002
-	wmShowDashboard  = 0x8003
-	trayOpenID       = 201
-	trayPauseID      = 202
-	trayStartupID    = 203
-	trayExitID       = 204
-	trayAPIID        = 205
-	showHidden       = 0
-	showRestored     = 9
-	notifyAdd        = 0
-	notifyModify     = 1
-	notifyDelete     = 2
-	notifyFocus      = 3
-	notifyVersion    = 4
-	startupRegPath   = `Software\Microsoft\Windows\CurrentVersion\Run`
-	startupValueName = "AppClockTimer"
+	wmTrayAction    = 0x8002
+	wmShowDashboard = 0x8003
+	trayOpenID      = 201
+	trayPauseID     = 202
+	trayStartupID   = 203
+	trayExitID      = 204
+	trayAPIID       = 205
+	showHidden      = 0
+	showRestored    = 9
+	notifyAdd       = 0
+	notifyModify    = 1
+	notifyDelete    = 2
+	notifyFocus     = 3
+	notifyVersion   = 4
 )
 
-func dashboardInstance(filename string, hidden bool) (string, syscall.Handle, error) {
+func dashboardClassName(filename string) (string, error) {
 	path, err := filepath.Abs(filename)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256([]byte(strings.ToLower(path)))
+	return fmt.Sprintf("AppClockDashboard-%x", sum[:8]), nil
+}
+
+// Used for upgrades so the collector can save its final snapshot before replacing
+// the executable. Closing the window normally just hides it in the tray.
+func quitDashboard(filename string) error {
+	name, err := dashboardClassName(filename)
+	if err != nil {
+		return err
+	}
+	class, _ := syscall.UTF16PtrFromString(name)
+	hwnd, _, _ := findWindow.Call(uintptr(unsafe.Pointer(class)), 0)
+	if hwnd == 0 {
+		return nil
+	}
+	process, err := syscall.OpenProcess(0x00100000, false, windowPID(hwnd)) // SYNCHRONIZE
+	if err != nil {
+		return err
+	}
+	defer syscall.CloseHandle(process)
+	if ok, _, err := postMessage.Call(hwnd, wmCommand, trayExitID, 0); ok == 0 {
+		return err
+	}
+	result, err := syscall.WaitForSingleObject(process, 10000)
+	if err != nil {
+		return err
+	}
+	if result != 0 {
+		return fmt.Errorf("Chrona 尚未完成保存和退出，请稍后重试")
+	}
+	return nil
+}
+
+func dashboardInstance(filename string, hidden bool) (string, syscall.Handle, error) {
+	className, err := dashboardClassName(filename)
 	if err != nil {
 		return "", 0, err
 	}
-	sum := sha256.Sum256([]byte(strings.ToLower(path)))
-	className := fmt.Sprintf("AppClockDashboard-%x", sum[:8])
 	mutexName, _ := syscall.UTF16PtrFromString(`Local\` + className)
 	handle, _, callErr := newMutex.Call(0, 0, uintptr(unsafe.Pointer(mutexName)))
 	runtime.KeepAlive(mutexName)
@@ -208,70 +242,4 @@ func (tray *trayIcon) menu(paused, canPause, offerStartup, apiOn bool) uint16 {
 		tray.notify(notifyFocus)
 	}
 	return uint16(selected)
-}
-
-func openStartupKey(access uint32) (syscall.Handle, error) {
-	path, _ := syscall.UTF16PtrFromString(startupRegPath)
-	var key syscall.Handle
-	err := syscall.RegOpenKeyEx(syscall.HKEY_CURRENT_USER, path, 0, access, &key)
-	return key, err
-}
-
-func startupEnabled() (bool, error) {
-	key, err := openStartupKey(syscall.KEY_QUERY_VALUE)
-	if err == syscall.ERROR_FILE_NOT_FOUND {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	defer syscall.RegCloseKey(key)
-	name, _ := syscall.UTF16PtrFromString(startupValueName)
-	var count uint32
-	err = syscall.RegQueryValueEx(key, name, nil, nil, nil, &count)
-	if err == syscall.ERROR_FILE_NOT_FOUND {
-		return false, nil
-	}
-	return err == nil, err
-}
-
-func toggleStartup() error {
-	enabled, err := startupEnabled()
-	if err != nil {
-		return err
-	}
-	return setStartup(!enabled)
-}
-
-func setStartup(enabled bool) error {
-	key, err := openStartupKey(syscall.KEY_SET_VALUE)
-	if err != nil {
-		return err
-	}
-	defer syscall.RegCloseKey(key)
-	name, _ := syscall.UTF16PtrFromString(startupValueName)
-	if !enabled {
-		code, _, _ := deleteRegistryValue.Call(uintptr(key), uintptr(unsafe.Pointer(name)))
-		if code != 0 && syscall.Errno(code) != syscall.ERROR_FILE_NOT_FOUND {
-			return syscall.Errno(code)
-		}
-		return nil
-	}
-	executable, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	command, err := syscall.UTF16FromString(`"` + executable + `" dashboard -tray`)
-	if err != nil {
-		return err
-	}
-	if len(command) > 260 {
-		return fmt.Errorf("Chrona 路径太长，无法添加登录自启动")
-	}
-	code, _, _ := setRegistryValue.Call(uintptr(key), uintptr(unsafe.Pointer(name)), 0, syscall.REG_SZ,
-		uintptr(unsafe.Pointer(&command[0])), uintptr(2*len(command)))
-	if code != 0 {
-		return syscall.Errno(code)
-	}
-	return nil
 }

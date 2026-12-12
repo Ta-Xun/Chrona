@@ -259,6 +259,15 @@ func showDashboard(filename string, hidden, startupOption bool) error {
 		return err
 	}
 	defer syscall.CloseHandle(mutex)
+	if startupOption {
+		manager, startupErr := currentStartupManager()
+		if startupErr == nil {
+			startupErr = manager.reconcile()
+		}
+		if startupErr != nil {
+			writeStartupEvent(filename, "startup_registration_error", startupErr.Error())
+		}
+	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	enableNotebookDPI()
@@ -302,6 +311,10 @@ func showDashboard(filename string, hidden, startupOption bool) error {
 			return 0
 		}
 		switch message {
+		case 0x001C: // WM_ACTIVATEAPP: Windows Settings may have changed startup approval.
+			if wParam != 0 && view.workspace != nil && view.workspace.page == pageSettings {
+				view.workspace.refreshStartup()
+			}
 		case 0x0083: // WM_NCCALCSIZE
 			if wParam != 0 {
 				fitMaximizedPaper(hwnd, lParam)
@@ -604,29 +617,24 @@ func showDashboard(filename string, hidden, startupOption bool) error {
 	}()
 	go func() {
 		defer workers.Done()
+		lastError := ""
 		publish := func(state collectorStatus) {
+			if state.owned {
+				writeStartupEvent(filename, "collector_ready", "")
+				lastError = ""
+			} else if state.err != nil && state.err.Error() != lastError {
+				lastError = state.err.Error()
+				writeStartupEvent(filename, "collector_error", lastError)
+			}
 			select {
 			case collectorStates <- state:
 				postMessage.Call(hwnd, wmDashboardData, 0, 0)
 			case <-ctx.Done():
 			}
 		}
-		for ctx.Err() == nil {
-			err := collectControlled(ctx, filename, 3*time.Second, view.pauseCommands, func() {
-				publish(collectorStatus{owned: true})
-			})
-			if err != nil && !errors.Is(err, errCollectorBusy) {
-				publish(collectorStatus{err: err})
-				return
-			}
-			retry := time.NewTimer(2 * time.Second)
-			select {
-			case <-ctx.Done():
-				retry.Stop()
-				return
-			case <-retry.C:
-			}
-		}
+		superviseDashboardCollector(ctx, func(started func()) error {
+			return collectControlled(ctx, filename, 3*time.Second, view.pauseCommands, started)
+		}, publish, 2*time.Second)
 	}()
 	defer func() {
 		cancel()
@@ -978,7 +986,7 @@ func (view *dashboardWindow) sidebarCollectorState() (string, bool) {
 	case view.collector.owned:
 		return "正在本地记录", true
 	case view.collector.err != nil:
-		return "采集暂不可用", false
+		return "采集异常，正在重试", false
 	default:
 		return "正在连接采集器", false
 	}
@@ -1160,7 +1168,7 @@ func (view *dashboardWindow) render() {
 	case data.err != nil:
 		status = "读取记录失败 · " + data.err.Error()
 	case view.collector.err != nil && !data.running:
-		status = "采集失败 · " + view.collector.err.Error()
+		status = "采集异常，正在重试 · " + view.collector.err.Error()
 	case view.paused:
 		status = "已暂停记录"
 	case data.running || view.collector.owned:

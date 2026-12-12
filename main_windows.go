@@ -28,11 +28,11 @@ func run(args []string) error {
 		command, args = args[0], args[1:]
 	}
 	if command == "help" || command == "-h" || command == "--help" {
-		fmt.Println("用法：Chrona dashboard | collect | report | timeline | month | api（各命令支持 -h）")
+		fmt.Println("用法：Chrona dashboard | collect | report | timeline | month | api | startup | quit（各命令支持 -h）")
 		return nil
 	}
 	if command != "dashboard" && command != "collect" && command != "report" && command != "timeline" &&
-		command != "month" && command != "api" {
+		command != "month" && command != "api" && command != "startup" && command != "quit" {
 		return fmt.Errorf("未知命令 %q，运行 help 查看用法", command)
 	}
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
@@ -46,6 +46,43 @@ func run(args []string) error {
 	}
 	defaultDatabase := filepath.Join(base, "AppClock", "usage.sqlite3")
 	databasePath := flags.String("db", defaultDatabase, "SQLite 数据库路径")
+	if command == "quit" {
+		if err := flags.Parse(args); err != nil {
+			return flagResult(err)
+		}
+		if flags.NArg() != 0 {
+			return errors.New("请使用 quit -db 指定要退出的面板数据库")
+		}
+		return quitDashboard(*databasePath)
+	}
+	if command == "startup" {
+		enable := flags.Bool("enable", false, "开启并验证 Chrona 的登录启动")
+		disable := flags.Bool("disable", false, "关闭 Chrona 的登录启动")
+		if err := flags.Parse(args); err != nil {
+			return flagResult(err)
+		}
+		if flags.NArg() != 0 || *enable && *disable {
+			return errors.New("请单独使用 startup -enable、startup -disable，或 startup 查看状态")
+		}
+		manager, err := currentStartupManager()
+		if err != nil {
+			return err
+		}
+		if *enable || *disable {
+			if err = manager.set(*enable); err != nil {
+				return err
+			}
+		}
+		state, err := manager.state()
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(struct {
+			Name    string `json:"name"`
+			Enabled bool   `json:"enabled"`
+			Note    string `json:"note"`
+		}{startupValueName, state.enabled, state.note})
+	}
 	if command == "dashboard" {
 		hidden := flags.Bool("tray", false, "启动后直接进入系统托盘")
 		if err := flags.Parse(args); err != nil {
@@ -54,8 +91,14 @@ func run(args []string) error {
 		if flags.NArg() > 0 {
 			return errors.New("请使用 -db 指定面板数据库")
 		}
+		mode := "visible"
+		if *hidden {
+			mode = "tray"
+		}
+		writeStartupEvent(*databasePath, "launch", mode)
 		err := showDashboard(*databasePath, *hidden, *databasePath == defaultDatabase)
-		if err != nil && !*hidden {
+		if err != nil {
+			writeStartupEvent(*databasePath, "launch_error", err.Error())
 			showDashboardError(err)
 		}
 		return err

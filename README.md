@@ -1,6 +1,6 @@
 # Chrona
 
-**[⬇ 下载 Chrona 1.0.1 正式版（Windows）](https://github.com/Ta-Xun/Chrona/releases/download/v1.0.1/Chrona-1.0.1-windows-amd64.zip)**
+**[⬇ 下载 Chrona 1.0.2 正式版（Windows）](https://github.com/Ta-Xun/Chrona/releases/download/v1.0.2/Chrona-1.0.2-windows-amd64.zip)**
 
 Windows 10 / 11 x64 · 免安装 · [版本说明与其他文件](https://github.com/Ta-Xun/Chrona/releases/latest) · [反馈问题](https://github.com/Ta-Xun/Chrona/issues)
 
@@ -34,7 +34,9 @@ Windows 10 / 11 x64 · 免安装 · [版本说明与其他文件](https://github
 2. **照常使用电脑。** 关闭主窗口后，Chrona 会留在右下角托盘继续记录。需要完全退出时，在托盘右键菜单选择「退出 Chrona」。
 3. **想看时再打开。** 点击托盘图标，或再次运行程序，在总览切换「今天 / 昨天 / 本周 / 本月」。
 
-希望每次登录都开始记录，可以到「设置」开启「登录 Windows 时启动」。之后登录时只在后台运行，查看记录时再打开窗口。自启动默认关闭。
+希望每次登录都开始记录，可以到「设置」开启「登录 Windows 时启动」，确认下方显示「已启用 Chrona」。之后登录时只在后台运行，查看记录时再打开窗口。自启动默认关闭；Windows「启动应用」中的名称为 **Chrona**。如果曾在 Windows 中禁用，软件会如实显示未启用，可以在软件中重新开启并验证。旧版的 `AppClockTimer` 会迁移为 Chrona。
+
+请把便携包完整解压到固定目录后再开启自启动，不要在 ZIP 预览中直接运行。移动或升级程序后，手动打开新位置的 `bin/Chrona.exe` 一次，会更新已有的启动路径。下载源码 ZIP 的用户需要自行构建；直接使用请下载上方的 Windows 便携包。
 
 ## 从一天，看到一周和一个月
 
